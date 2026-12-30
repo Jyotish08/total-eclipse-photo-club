@@ -168,7 +168,7 @@ function resetExposure(){
 }
 function simStep(dt,t,open){
  var gained=0,newBurn=0,maxEu=0,maxAll=0;
- var sA=0,sF=0,sT=0,sB=0,resA=0,resF=0,resT=0;
+ var sA=0,sF=0,sT=0,sB=0,resA=0,resF=0,resT=0,eA=0,eF=0,eT=0;
  var ivs=curIvs, r,c,i,k,bd,arr,tp,cl,e,d,L,burnedNow;
  for(r=0;r<N;r++){
   bd=bandOfRow[r];
@@ -193,9 +193,9 @@ function simStep(dt,t,open){
    if(e>maxAll)maxAll=e;
    if(burnedNow){d=0;}
    else{d=e<=0?0:(e>=0.4?1:e/0.4); d*=d; D[i]=d;}
-   if(maskA[i]){sA+=d;if(!burnedNow&&e>=0.36)resA++;}
-   else if(maskF[i]){sF+=d;if(!burnedNow&&e>=0.36)resF++;}
-   else if(maskT[i]){sT+=d;if(!burnedNow&&e>=0.36)resT++;}
+   if(maskA[i]){sA+=d;if(!burnedNow&&e>=0.36)resA++;if(e>eA)eA=e;}
+   else if(maskF[i]){sF+=d;if(!burnedNow&&e>=0.36)resF++;if(e>eF)eF=e;}
+   else if(maskT[i]){sT+=d;if(!burnedNow&&e>=0.36)resT++;if(e>eT)eT=e;}
   }
  }
  var meanB=sB/(N*N);
@@ -204,6 +204,7 @@ function simStep(dt,t,open){
  st.gained=gained; st.newBurn=newBurn; st.maxEu=maxEu; st.maxAll=maxAll;
  st.R=R; st.meanB=meanB; st.mA=mA; st.mF=mF; st.mT=mT;
  st.resA=resA; st.resF=resF; st.resT=resT;
+ st.eA=eA; st.eF=eF; st.eT=eT;
  var anyRes=false;
  if(!resFlags[0]&&cntA&&resA>=0.9*cntA){resFlags[0]=true;anyRes=true;}
  if(!resFlags[1]&&cntF&&resF>=0.9*cntF){resFlags[1]=true;anyRes=true;}
@@ -280,7 +281,12 @@ function paintClouds(t){
    }
    if(cov){d[j]=Cl[0];d[j+1]=Cl[1];d[j+2]=Cl[2];d[j+3]=0;}
    else if(gold){d[j]=Cg[0];d[j+1]=Cg[1];d[j+2]=Cg[2];d[j+3]=205;}
-   else{d[j]=Cl[0];d[j+1]=Cl[1];d[j+2]=Cl[2];d[j+3]=228;}
+   else{
+    var nz=Math.sin(cc*1.7+cr*2.3+t*0.35)+Math.sin(cc*0.9-cr*1.3+t*0.22);
+    d[j]=Cl[0]+Math.round(6*nz); d[j+1]=Cl[1]+Math.round(4*nz); d[j+2]=Cl[2]+Math.round(8*nz);
+    var ca=228+Math.round(18*nz); if(ca>246)ca=246; if(ca<192)ca=192;
+    d[j+3]=ca;
+   }
   }
  }
  cctx.putImageData(cimg,0,0);
@@ -456,9 +462,9 @@ function update(dt){
   }
   paintClouds(tutT%46);
   if(tutStep===0&&shutterOpen)tutStep=1;
-  else if(tutStep===1&&heldTime>=0.35&&st.gained>0)tutStep=2;
-  else if(tutStep===2&&!shutterOpen&&heldTime>=0.35)tutStep=3;
-  else if(tutStep===1&&!shutterOpen&&heldTime<0.35)tutStep=0;
+  else if(tutStep===1&&st.maxAll>=0.08)tutStep=2;
+  else if(tutStep===2&&!shutterOpen&&st.maxAll>=0.08)tutStep=3;
+  else if(tutStep===1&&!shutterOpen&&st.maxAll<0.08)tutStep=0;
   if(st.meanB>=0.95&&tutStep<3){
    tutResetT+=dt;
    if(tutResetT>1.2){resetExposure();tutResetT=0;}
@@ -533,14 +539,15 @@ function renderTitle(){
  cx.fillStyle=C.lav; cx.font=mono('400',20);
  cx.fillText('The club accepts no eyewitness accounts.',360,524);
  cx.fillText('Bring back a print.',360,552);
- cx.fillStyle=C.lav; cx.font=mono('400',24);
- cx.fillText('HOLD to expose. RELEASE before your proof burns.',360,600);
+ cx.fillStyle=C.lav; cx.font=mono('400',26);
+ cx.fillText('HOLD to expose.',360,584);
+ cx.fillText('RELEASE before your proof burns.',360,622);
  var p=0.6+0.4*Math.sin(now*3);
  cx.globalAlpha=p; cx.fillStyle=C.gold; cx.font=mono('700',30);
  cx.fillText('TAP TO BEGIN',360,920);
  cx.globalAlpha=1;
  cx.fillStyle='rgba(244,233,212,0.55)'; cx.font=mono('400',18);
- cx.fillText('made with AI tools for Slapjam #4  ·  theme: 10 seconds',360,1236);
+ cx.fillText('made with AI tools for Slapjam #4  \u00b7  theme: 10 seconds',360,1236);
 }
 function renderCard(){
  bg();
@@ -566,23 +573,24 @@ function renderCard(){
  }
 }
 function padLabel(){
- if(!shutterOpen)return 'HOLD TO EXPOSE';
+ if(!shutterOpen)return (state==='eclipse'&&eclT>=9.07)?'LAST CHANCE \u00b7 HOLD':'HOLD TO EXPOSE';
  return st.gained>0?'EXPOSING':'WAITING FOR CLEAR SKY';
 }
 function renderPlay(){
  bg();
  var rem=Math.max(0,DUR-(state==='eclipse'?eclT:0));
  cx.textAlign='center';
+ var lastChance=state==='eclipse'&&eclT>=9.07;
  if(state==='eclipse'){
   cx.strokeStyle='rgba(244,233,212,0.18)'; cx.lineWidth=5;
   cx.beginPath(); cx.arc(360,110,34,0,6.3); cx.stroke();
-  cx.strokeStyle=C.gold;
+  cx.strokeStyle=lastChance?C.coral:C.gold;
   cx.beginPath(); cx.arc(360,110,34,-Math.PI/2,-Math.PI/2+6.283*(rem/DUR)); cx.stroke();
   cx.fillStyle=C.paper; cx.font=mono('700',30);
   cx.fillText(rem.toFixed(1),360,120);
  }
  cx.fillStyle=C.gold; cx.font=mono('400',22);
- var head=state==='tutorial'?'PRACTICE · NO CLOCK':'PLATE '+roman(photoIdx)+' · '+ECLS[photoIdx].name;
+ var head=state==='tutorial'?'PRACTICE \u00b7 NO CLOCK':'PLATE '+roman(photoIdx)+' \u00b7 '+ECLS[photoIdx].name;
  cx.fillText(head,360,52);
  drawPrintFrame(PX,PY,PS);
  if(printDirty)paintPrint();
@@ -591,6 +599,21 @@ function renderPlay(){
  if(st.gained>0&&(state==='eclipse'||state==='tutorial')){
   cx.strokeStyle='rgba(246,207,131,0.7)'; cx.lineWidth=3;
   cx.strokeRect(PX-10,PY-10,PS+20,PS+20);
+ }
+ if(state==='eclipse'||state==='tutorial'){
+  var bands=[[0,0.34,st.eA],[0.34,0.62,st.eF],[0.62,1.0,st.eT]];
+  for(var bi=0;bi<3;bi++){
+   var bb=bands[bi], by0=PY+bb[0]*PS, by1=PY+bb[1]*PS, bh=by1-by0;
+   cx.fillStyle='rgba(16,20,37,0.55)'; cx.fillRect(PX-30,by0,10,bh);
+   cx.strokeStyle='rgba(166,154,183,0.5)'; cx.lineWidth=1;
+   cx.strokeRect(PX-29.5,by0+0.5,9,bh-1);
+   var fillH=Math.min(1,bb[2]/0.64)*bh;
+   cx.fillStyle=bb[2]>=0.45?C.coral:C.gold;
+   cx.fillRect(PX-30,by1-fillH,10,fillH);
+   var th=by1-(0.45/0.64)*bh;
+   cx.strokeStyle=C.coral; cx.lineWidth=2;
+   cx.beginPath(); cx.moveTo(PX-34,th); cx.lineTo(PX-16,th); cx.stroke();
+  }
  }
  if(state==='tutorial'){
   cx.fillStyle=C.paper; cx.font=mono('400',24);
@@ -625,7 +648,7 @@ function renderPlay(){
   }
  }
  cx.fillStyle='rgba(166,154,183,0.75)'; cx.font=mono('400',18);
- cx.fillText('shutter open '+((state==='tutorial')?heldTime:shutterTime).toFixed(1)+'s · presses '+presses,360,1206);
+ cx.fillText('shutter open '+((state==='tutorial')?heldTime:shutterTime).toFixed(1)+'s \u00b7 presses '+presses,360,1206);
 }
 function stampFor(S,meanB){
  if(meanB>=0.5)return ['EMULSION SCORCHED',C.coral];
@@ -647,12 +670,16 @@ function renderReveal(){
  cx.fillStyle=stamp[1]; cx.font=mono('700',26);
  cx.fillText(stamp[0],360,754);
  cx.fillStyle=C.paper; cx.font=mono('400',22);
- cx.fillText('detail '+Math.round(p.R*100)+'%   ·   burned '+Math.round(p.meanB*100)+'%   ·   shutter '+p.shut.toFixed(1)+'s',360,796);
+ cx.fillText('detail '+Math.round(p.R*100)+'%   \u00b7   burned '+Math.round(p.meanB*100)+'%   \u00b7   shutter '+p.shut.toFixed(1)+'s',360,796);
  cx.fillStyle=C.gold; cx.font=mono('700',64);
  cx.fillText(''+p.S,360,890);
  cx.fillStyle=C.lav; cx.font=mono('400',22);
  cx.fillText('plate '+(photoIdx+1)+' of 3',360,944);
  if(revealT>0.5){
+  roundRect(retakeRect.x,retakeRect.y,retakeRect.w,retakeRect.h,16);
+  cx.strokeStyle='rgba(166,154,183,0.8)'; cx.lineWidth=3; cx.stroke();
+  cx.fillStyle=C.lav; cx.font=mono('700',26);
+  cx.fillText('RESHOOT THIS PLATE',360,retakeRect.y+48);
   var pr=0.6+0.4*Math.sin(now*3);
   cx.globalAlpha=pr; cx.fillStyle=C.paper; cx.font=mono('700',26);
   cx.fillText('TAP TO CONTINUE',360,1180);
@@ -660,6 +687,7 @@ function renderReveal(){
  }
 }
 var retryRect={x:180,y:760,w:360,h:90};
+var retakeRect={x:150,y:985,w:420,h:78};
 function renderSheet(){
  bg();
  cx.fillStyle='rgba(16,20,37,0.55)'; cx.fillRect(0,0,W,H);
@@ -674,8 +702,10 @@ function renderSheet(){
   if(p)cx.drawImage(p.snap,xs[i],220,180,180);
   cx.fillStyle='rgba(166,154,183,0.7)'; cx.font=mono('400',14);
   cx.fillText('NO. 00'+(i+1),xs[i]+90,428);
-  cx.fillStyle=C.lav; cx.font=mono('400',16);
-  cx.fillText(names[i],xs[i]+90,450);
+  cx.fillStyle=C.lav; cx.font=mono('400',18);
+  var nw=names[i].split(' ');
+  if(nw.length>2){cx.fillText(nw.slice(0,2).join(' '),xs[i]+90,444);cx.fillText(nw.slice(2).join(' '),xs[i]+90,464);}
+  else cx.fillText(names[i],xs[i]+90,452);
   cx.fillStyle=C.gold; cx.font=mono('700',30);
   cx.fillText(p?''+p.S:'-',xs[i]+90,486);
   if(p)total+=p.S;
@@ -718,7 +748,14 @@ function tapAt(x,y){
   return;
  }
  if(state==='card'){state='eclipse';eclT=0;return;}
- if(state==='reveal'){if(revealT>0.5)advancePhoto();return;}
+ if(state==='reveal'){
+  if(revealT>0.5){
+   if(x>=retakeRect.x&&x<=retakeRect.x+retakeRect.w&&y>=retakeRect.y&&y<=retakeRect.y+retakeRect.h){
+    photos.pop(); loadEclipse(photoIdx); state='card'; cardT=0;
+   }else advancePhoto();
+  }
+  return;
+ }
  if(state==='sheet'){
   if(x>=retryRect.x&&x<=retryRect.x+retryRect.w&&y>=retryRect.y&&y<=retryRect.y+retryRect.h)startRun();
   return;
