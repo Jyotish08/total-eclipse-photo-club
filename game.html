@@ -548,8 +548,14 @@ function renderCard(){
  cx.textAlign='center';
  cx.fillStyle=C.gold; cx.font=mono('700',34);
  cx.fillText('PLATE '+roman(photoIdx)+' / III',360,470);
- cx.fillStyle=C.paper; cx.font=serif('700',56);
- spaced(ECLS[photoIdx].name,360,560,3);
+ var tsz=56, tname=ECLS[photoIdx].name;
+ cx.font=serif('700',tsz);
+ var tw=0;
+ for(var ti=0;ti<tname.length;ti++)tw+=cx.measureText(tname[ti]).width+3;
+ tw-=3;
+ if(tw>660)tsz=Math.max(30,Math.floor(56*660/tw));
+ cx.fillStyle=C.paper; cx.font=serif('700',tsz);
+ spaced(tname,360,560,3);
  cx.fillStyle=C.lav; cx.font='italic 24px Georgia, serif';
  cx.fillText(ECLS[photoIdx].blurb,360,632);
  cx.fillStyle='rgba(166,154,183,0.8)'; cx.font=mono('400',20);
@@ -625,7 +631,7 @@ function stampFor(S,meanB){
  if(meanB>=0.5)return ['EMULSION SCORCHED',C.coral];
  if(S>=800)return ['SPECIMEN CONFIRMED',C.gold];
  if(S>=400)return ['PARTIAL SIGHTING',C.lav];
- return ['EMULSION SCORCHED',C.coral];
+ return ['NOTHING CAUGHT',C.lav];
 }
 function renderReveal(){
  bg();
@@ -677,7 +683,7 @@ function renderSheet(){
  cx.fillStyle=C.paper; cx.font=mono('700',66);
  cx.fillText('TOTAL '+total+' / 3000',360,586);
  cx.fillStyle=C.paper; cx.font=serif('700',24);
- spaced('30 SECONDS. THREE IMPOSSIBLE ANIMALS.',360,650,1);
+ cx.fillText('30 seconds. Three impossible animals.',360,650);
  var verdict= total>=2200?'FULL MEMBERSHIP. THE CLUB BELIEVES YOU.':
               total>=1200?'PROBATIONARY MEMBER.':
               'THE CLUB REMAINS SKEPTICAL.';
