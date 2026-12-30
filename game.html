@@ -84,7 +84,7 @@ var ECLS=[
  {name:'BETWEEN CLOUDS', ops:[{b:3,a:2.10,d:2.34},{b:3,a:5.50,d:5.74},{b:3,a:9.62,d:9.80}]},
  {name:'THE WATCHING CROWN', ops:[{b:0,a:1.60,d:2.06},{b:1,a:3.10,d:3.18},{b:2,a:4.00,d:4.46},{b:1,a:7.80,d:8.26,tip:1},{b:3,a:9.62,d:9.80}]}
 ];
-var TUT_OPS=[{b:3,a:1.00,d:9.00}];
+var TUT_OPS=[{b:3,a:0.80,d:45.00}];
 
 function buildIvs(ops){
  var ivs=[];
@@ -411,13 +411,14 @@ function update(dt){
  }else if(state==='tutorial'){
   tutT+=dt;
   if(shutterOpen)heldTime+=dt;
-  simStep(dt,tutT,shutterOpen);
+  var tt=tutT%46;
+  simStep(dt,tt,shutterOpen);
   if(st.newBurn>0){burnFlashT=0.25;sBurn();}
   if(tutStep===0&&shutterOpen)tutStep=1;
   else if(tutStep===1&&heldTime>=0.35)tutStep=2;
   else if(tutStep===2&&!shutterOpen&&heldTime>=0.35)tutStep=3;
   else if(tutStep===1&&!shutterOpen&&heldTime<0.35)tutStep=0;
-  paintPrint(); paintClouds(tutT);
+  paintPrint(); paintClouds(tt);
  }else if(state==='reveal'){
   revealT+=dt;
   if(revealT>=4)afterReveal();
@@ -531,7 +532,7 @@ function renderPlay(){
  cx.fillText(head,360,52);
  drawPrintFrame(PX,PY,PS);
  cx.drawImage(pcv,PX,PY,PS,PS);
- paintClouds(state==='eclipse'?Math.min(eclT,DUR):tutT);
+ paintClouds(state==='eclipse'?Math.min(eclT,DUR):tutT%46);
  if(st.gained>0&&(state==='eclipse'||state==='tutorial')){
   cx.strokeStyle='rgba(246,207,131,0.7)'; cx.lineWidth=3;
   cx.strokeRect(PX-10,PY-10,PS+20,PS+20);
