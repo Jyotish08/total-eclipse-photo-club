@@ -83,7 +83,7 @@ var bandOfRow=new Uint8Array(N);
 /* ---------- eclipses ---------- */
 var ECLS=[
  {name:'THE PATIENT GIANT', blurb:'Mistook it for an island until it stood.',
-  ops:[{b:3,a:2.00,d:2.78},{b:3,a:9.62,d:9.80}]},
+  ops:[{b:3,a:2.00,d:2.78},{b:3,a:5.95,d:6.25},{b:3,a:9.62,d:9.80}]},
  {name:'BETWEEN CLOUDS', blurb:'The sails turn only when no one is watching.',
   ops:[{b:3,a:2.10,d:2.34},{b:3,a:5.50,d:5.74},{b:3,a:9.62,d:9.80}]},
  {name:'THE WATCHING CROWN', blurb:'It has been looking back the whole time.',
@@ -168,7 +168,7 @@ function resetExposure(){
 }
 function simStep(dt,t,open){
  var gained=0,newBurn=0,maxEu=0,maxAll=0;
- var sA=0,sF=0,sT=0,sB=0,resA=0,resF=0,resT=0,eA=0,eF=0,eT=0;
+ var sA=0,sF=0,sT=0,sB=0,resA=0,resF=0,resT=0,eA=0,eF=0,eT=0,cg0=0,cg1=0,cg2=0;
  var ivs=curIvs, r,c,i,k,bd,arr,tp,cl,e,d,L,burnedNow;
  for(r=0;r<N;r++){
   bd=bandOfRow[r];
@@ -185,9 +185,10 @@ function simStep(dt,t,open){
     if(!cl&&tipMask[i]){tp=L.tip;for(k=0;k<tp.length;k+=2){if(t>=tp[k]&&t<=tp[k+1]){cl=true;break;}}}
     if(cl){
      e+=dt;gained++;
-     if(e>=0.64){e=0.64;B[i]=1;newBurn++;burnVar[i]=(Math.random()*14)|0;sB++;burnedNow=true;}
+     if(e>=0.75){e=0.75;B[i]=1;newBurn++;burnVar[i]=(Math.random()*14)|0;sB++;burnedNow=true;}
      else{burnedNow=false;if(e>maxEu)maxEu=e;}
      E[i]=e;
+     if(bd===0){if(e>cg0)cg0=e;}else if(bd===1){if(e>cg1)cg1=e;}else{if(e>cg2)cg2=e;}
     }else{burnedNow=false;}
    }else{burnedNow=false;}
    if(e>maxAll)maxAll=e;
@@ -205,6 +206,7 @@ function simStep(dt,t,open){
  st.R=R; st.meanB=meanB; st.mA=mA; st.mF=mF; st.mT=mT;
  st.resA=resA; st.resF=resF; st.resT=resT;
  st.eA=eA; st.eF=eF; st.eT=eT;
+ st.c0=cg0; st.c1=cg1; st.c2=cg2;
  var anyRes=false;
  if(!resFlags[0]&&cntA&&resA>=0.9*cntA){resFlags[0]=true;anyRes=true;}
  if(!resFlags[1]&&cntF&&resF>=0.9*cntF){resFlags[1]=true;anyRes=true;}
@@ -443,7 +445,7 @@ function update(dt){
    simStep(sdt,eclT,shutterOpen);
    if(st.newBurn>0){burnFlashT=0.25;sBurn();printDirty=true;}
    if(st.gained>0)printDirty=true;
-   var rate=(shutterOpen&&st.gained>0)?(2+12*Math.min(1,st.maxEu/0.64)):0;
+   var rate=(shutterOpen&&st.gained>0)?(2+12*Math.min(1,st.maxEu/0.75)):0;
    clickAcc+=sdt*rate;
   }
   while(clickAcc>=1){clickAcc-=1;sClick();}
@@ -607,10 +609,10 @@ function renderPlay(){
    cx.fillStyle='rgba(16,20,37,0.55)'; cx.fillRect(PX-30,by0,10,bh);
    cx.strokeStyle='rgba(166,154,183,0.5)'; cx.lineWidth=1;
    cx.strokeRect(PX-29.5,by0+0.5,9,bh-1);
-   var fillH=Math.min(1,bb[2]/0.64)*bh;
-   cx.fillStyle=bb[2]>=0.45?C.coral:C.gold;
+   var fillH=Math.min(1,bb[2]/0.75)*bh;
+   cx.fillStyle=bb[2]>=0.40?C.coral:C.gold;
    cx.fillRect(PX-30,by1-fillH,10,fillH);
-   var th=by1-(0.45/0.64)*bh;
+   var th=by1-(0.40/0.75)*bh;
    cx.strokeStyle=C.coral; cx.lineWidth=2;
    cx.beginPath(); cx.moveTo(PX-34,th); cx.lineTo(PX-16,th); cx.stroke();
   }
@@ -637,7 +639,8 @@ function renderPlay(){
  cx.fillStyle=C.paper; cx.font=mono('700',36);
  cx.fillText(padLabel(),360,py+ph/2+2);
  if(shutterOpen&&st.gained>0){
-  if(st.maxAll>=0.45){
+  var curMax=st.c0; if(st.c1>curMax)curMax=st.c1; if(st.c2>curMax)curMax=st.c2;
+  if(curMax>=0.40){
    var rp=0.65+0.35*Math.sin(now*10);
    cx.globalAlpha=rp; cx.fillStyle=C.coral; cx.font=mono('700',28);
    cx.fillText('RELEASE NOW',360,py+ph/2+46);
