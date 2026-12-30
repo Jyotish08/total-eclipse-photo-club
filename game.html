@@ -287,7 +287,9 @@ function paintClouds(t){
    else{
     var nz=Math.sin(cc*1.7+cr*2.3+t*0.35)+Math.sin(cc*0.9-cr*1.3+t*0.22);
     d[j]=Cl[0]+Math.round(6*nz); d[j+1]=Cl[1]+Math.round(4*nz); d[j+2]=Cl[2]+Math.round(8*nz);
-    var ca=195+Math.round(15*nz); if(ca>212)ca=212; if(ca<180)ca=180;
+    var ca;
+    if(D[iC]>0.4)ca=130;
+    else{ca=195+Math.round(15*nz); if(ca>212)ca=212; if(ca<180)ca=180;}
     d[j+3]=ca;
    }
   }
@@ -592,15 +594,13 @@ function renderPlay(){
   cx.beginPath(); cx.arc(360,110,34,-Math.PI/2,-Math.PI/2+6.283*(rem/DUR)); cx.stroke();
   cx.fillStyle=C.paper; cx.font=mono('700',30);
   cx.fillText(rem.toFixed(1),360,120);
-  var nextGap=1e9;
-  for(var oi=0;oi<curOps.length;oi++){if(curOps[oi].a>eclT&&curOps[oi].a<nextGap)nextGap=curOps[oi].a;}
-  if(nextGap<1e9){
-   var na=-Math.PI/2+6.283*(nextGap/DUR);
-   cx.strokeStyle=C.gold; cx.lineWidth=5;
-   cx.beginPath();
-   cx.moveTo(360+40*Math.cos(na),110+40*Math.sin(na));
-   cx.lineTo(360+50*Math.cos(na),110+50*Math.sin(na));
-   cx.stroke();
+  for(var oi=0;oi<curOps.length;oi++){
+   if(curOps[oi].a>eclT){
+    var a0=-Math.PI/2+6.283*((curOps[oi].a-0.10)/DUR);
+    var a1=-Math.PI/2+6.283*((curOps[oi].d+0.10)/DUR);
+    cx.strokeStyle=C.gold; cx.lineWidth=5;
+    cx.beginPath(); cx.arc(360,110,44,a0,a1); cx.stroke();
+   }
   }
  }
  cx.fillStyle=C.gold; cx.font=mono('400',22);
@@ -622,18 +622,21 @@ function renderPlay(){
    cx.strokeStyle='rgba(166,154,183,0.5)'; cx.lineWidth=1;
    cx.strokeRect(PX-29.5,by0+0.5,9,bh-1);
    var fillH=Math.min(1,bb[2]/0.75)*bh;
-   cx.fillStyle=bb[2]>=0.40?C.coral:C.gold;
+   cx.fillStyle=bb[2]>=0.40?C.paper:C.gold;
    cx.fillRect(PX-30,by1-fillH,10,fillH);
    var th=by1-(0.40/0.75)*bh;
-   cx.strokeStyle=C.coral; cx.lineWidth=2;
+   cx.strokeStyle=C.gold; cx.lineWidth=2;
    cx.beginPath(); cx.moveTo(PX-34,th); cx.lineTo(PX-16,th); cx.stroke();
+   var tb=by1-bh;
+   cx.strokeStyle=C.coral;
+   cx.beginPath(); cx.moveTo(PX-34,tb); cx.lineTo(PX-16,tb); cx.stroke();
   }
  }
  if(state==='tutorial'){
   cx.fillStyle=C.paper; cx.font=mono('400',24);
-  var msg=[faintTried?'Too faint. HOLD until a meter reaches its red line.':'This is your print. HOLD anywhere below it.',
+  var msg=[faintTried?'Too faint. HOLD until a meter is full.':'This is your print. HOLD anywhere below it.',
            'Detail develops where the sky is clear.',
-           'Keep holding and it burns. RELEASE.',
+           'Keep holding. RELEASE when a meter fills.',
            "That's the whole game.\nTAP to enter the eclipse."][tutStep];
   var lines=msg.split('\n');
   for(var li=0;li<lines.length;li++)cx.fillText(lines[li],360,800+li*36);
@@ -677,8 +680,11 @@ function renderReveal(){
  var p=photos[photos.length-1];
  if(!p)return;
  drawPrintFrame(130,170,460);
+ cx.globalAlpha=Math.min(1,revealT/0.45);
  cx.drawImage(p.snap,130,170,460,460);
+ cx.globalAlpha=1;
  cx.textAlign='center';
+ if(revealT>0.5){
  cx.fillStyle=C.paper; cx.font=serif('700',40);
  spaced('DEVELOPED',360,700,4);
  var stamp=stampFor(p.S,p.meanB);
@@ -691,7 +697,6 @@ function renderReveal(){
  cx.fillText(''+p.S,360,890);
  cx.fillStyle=C.lav; cx.font=mono('400',22);
  cx.fillText('plate '+(photoIdx+1)+' of 3',360,944);
- if(revealT>0.5){
   roundRect(retakeRect.x,retakeRect.y,retakeRect.w,retakeRect.h,16);
   cx.strokeStyle='rgba(166,154,183,0.8)'; cx.lineWidth=3; cx.stroke();
   cx.fillStyle=C.lav; cx.font=mono('700',26);
