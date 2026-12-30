@@ -84,7 +84,7 @@ var ECLS=[
  {name:'BETWEEN CLOUDS', ops:[{b:3,a:2.10,d:2.34},{b:3,a:5.50,d:5.74},{b:3,a:9.62,d:9.80}]},
  {name:'THE WATCHING CROWN', ops:[{b:0,a:1.60,d:2.06},{b:1,a:3.10,d:3.18},{b:2,a:4.00,d:4.46},{b:1,a:7.80,d:8.26,tip:1},{b:3,a:9.62,d:9.80}]}
 ];
-var TUT_OPS=[{b:3,a:2.50,d:7.50}];
+var TUT_OPS=[{b:3,a:1.00,d:9.00}];
 
 function buildIvs(ops){
  var ivs=[];
@@ -561,7 +561,7 @@ function renderPlay(){
   cx.fillText('release when the detail is enough',360,py+ph/2+44);
  }
  cx.fillStyle='rgba(166,154,183,0.75)'; cx.font=mono('400',18);
- cx.fillText('shutter open '+shutterTime.toFixed(1)+'s · presses '+presses,360,1206);
+ cx.fillText('shutter open '+((state==='tutorial')?heldTime:shutterTime).toFixed(1)+'s · presses '+presses,360,1206);
 }
 function renderRevealOverlay(){
  if(revealT<0.15){
@@ -576,7 +576,7 @@ function renderRevealOverlay(){
  cx.textAlign='center';
  cx.fillStyle=C.paper; cx.font=serif('700',40);
  spaced('DEVELOPED',360,700,4);
- cx.fillStyle=C.paper; cx.font=mono('400',26);
+ cx.fillStyle=C.paper; cx.font=mono('400',22);
  cx.fillText('detail '+Math.round(p.R*100)+'%   ·   burned '+Math.round(p.meanB*100)+'%   ·   shutter '+p.shut.toFixed(1)+'s',360,760);
  cx.fillStyle=C.gold; cx.font=mono('700',64);
  cx.fillText(''+p.S,360,850);
@@ -608,8 +608,8 @@ function renderSheet(){
  }
  cx.fillStyle=C.paper; cx.font=mono('700',66);
  cx.fillText('TOTAL '+total+' / 3000',360,586);
- cx.fillStyle=C.paper; cx.font=serif('700',30);
- spaced('30 SECONDS. THREE IMPOSSIBLE ANIMALS.',360,650,2);
+ cx.fillStyle=C.paper; cx.font=serif('700',24);
+ spaced('30 SECONDS. THREE IMPOSSIBLE ANIMALS.',360,650,1);
  var pr=0.6+0.4*Math.sin(now*3);
  cx.globalAlpha=Math.max(0.55,pr);
  roundRect(retryRect.x,retryRect.y,retryRect.w,retryRect.h,18);
