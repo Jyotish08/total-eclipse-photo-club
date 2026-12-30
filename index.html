@@ -210,6 +210,7 @@ var pcv=document.createElement('canvas'); pcv.width=N; pcv.height=N;
 var pctx=pcv.getContext('2d');
 var pimg=pctx.createImageData(N,N);
 function paintPrint(){
+ if(!curSrc)return;
  var d=pimg.data, src=curSrc, r,c,i,o,edge,v,j,dD;
  for(r=0;r<N;r++){
   for(c=0;c<N;c++){
@@ -240,6 +241,7 @@ var cimg=cctx.createImageData(CN,CN);
 var Cl=[166,154,183], Cg=[246,207,131];
 var curOps=TUT_OPS;
 function paintClouds(t){
+ if(!curIvs)return;
  var d=cimg.data, cell=N/CN, cr,cc,r0,c0,i,j,cov,gold,bd,arr,k,tp,cl,L;
  for(cr=0;cr<CN;cr++){
   for(cc=0;cc<CN;cc++){
@@ -463,6 +465,12 @@ function roman(i){return ['I','II','III'][i]||'';}
 /* ---------- render ---------- */
 function render(){
  cx.setTransform(1,0,0,1,0,0);
+ if(state==='load'){
+  cx.fillStyle=C.mid; cx.fillRect(0,0,W,H);
+  cx.fillStyle=C.lav; cx.textAlign='center'; cx.textBaseline='alphabetic';
+  cx.font=mono('400',24); cx.fillText('loading the dark room',360,640);
+  return;
+ }
  if(state==='title'){renderTitle();return;}
  if(state==='card'){renderCard();return;}
  if(state==='sheet'){renderSheet();return;}
